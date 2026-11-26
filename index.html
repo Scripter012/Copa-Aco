@@ -476,6 +476,15 @@ button:active:not(:disabled){transform:scale(0.98)}
   <div class="splash-bar"></div>
 </div>
 <script>
+/* Si ocurre cualquier error de JavaScript, quitar el splash para no dejar la pantalla congelada. */
+window.addEventListener('error', function () {
+  var sp = document.getElementById('splash');
+  if (sp && !sp.classList.contains('hide')) sp.classList.add('hide');
+});
+setTimeout(function () {
+  var sp = document.getElementById('splash');
+  if (sp && !sp.classList.contains('hide')) sp.classList.add('hide');
+}, 5000);
 var FIREBASE_CONFIG = {
   apiKey: 'AIzaSyCwejmTDXTb7pvA1oCTxx_Vx8YuWXqIm94',
   authDomain: 'copa-aco.firebaseapp.com',
@@ -488,7 +497,7 @@ var TOURNAMENT_ID = 'copa-aco';
 
 firebase.initializeApp(FIREBASE_CONFIG);
 var db = firebase.firestore();
-var auth = auth;
+var auth = firebase.auth();
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 var googleProvider = new firebase.auth.GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
