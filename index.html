@@ -2,1341 +2,243 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>COPA ACO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Copa ACO — Torneo de fútbol juvenil: resultados, tablas y equipos</title>
+<meta name="description" content="Copa ACO es la plataforma oficial para seguir el torneo de fútbol juvenil: partidos, horarios, sedes, resultados, tablas de posiciones, rankings, noticias y administración de equipos. Consulta la información públicamente sin iniciar sesión.">
+<meta name="theme-color" content="#001F3F">
 <link rel="icon" href="Logo.png">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#F8F9FA; --bg-alt:#F1F3F5; --surface:#FFFFFF;
-  --navy900:#001F3F; --navy700:#2F486A; --navy500:#3A5F94;
-  --blue-soft:#E3EDF9; --navy-cont:#BDD6FF; --navy-cont-text:#445D80;
-  --orange700:#E85D00; --orange500:#FF6B00; --orange-soft:#FFF1E6; --orange-deep:#A04100;
-  --text-1:#191C1D; --text-2:#5A6068; --text-3:#98A2B3; --white:#FFFFFF;
-  --border:#E1E3E4; --divider:#E9ECEF;
-  --success:#12B76A; --warning:#F79009; --danger:#BA1A1A; --yellow:#FFC107; --red-card:#E11D48;
-  --shadow:rgba(0,31,63,0.08);
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  background:linear-gradient(180deg,#F0F3F6,#DFE4EA);
-  color:var(--text-1);
-  font-size:14px;line-height:20px;
-}
-.phone{
-  position:relative;width:100%;min-height:100dvh;
-  background:transparent;display:flex;flex-direction:column;overflow:hidden;
-}
-/* Fondo único y continuo: naranja -> azul, sin blanco en el medio ni rejilla. */
-.brand-bg{
-  position:absolute;inset:0;pointer-events:none;z-index:0;
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.78) 22%, rgba(255,255,255,0) 78%),
-    linear-gradient(180deg, rgba(0,31,63,0) 58%, rgba(0,31,63,0.12) 100%),
-    linear-gradient(90deg, #E85D00 0%, #FF6B00 32%, #3A5F94 68%, #001F3F 100%);
-}
-.content-narrow{max-width:760px;margin:0 auto;width:100%}
-.content-wide{max-width:1080px;margin:0 auto;width:100%}
-.content-list{padding:0 clamp(12px,2.5vw,28px) clamp(24px,6vw,48px)}
-#views{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;z-index:1;background:transparent}
-#views::-webkit-scrollbar{width:0;height:0}
-#tabbar{
-  position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;
-  width:calc(100% - 24px);max-width:560px;margin:0 auto 10px;
-  background:rgba(0,122,255,.40);border:1px solid rgba(255,255,255,.45);
-  border-radius:999px;display:flex;justify-content:center;gap:4px;
-  padding:8px;backdrop-filter:blur(12px) saturate(180%) contrast(200%);
-  -webkit-backdrop-filter:blur(12px) saturate(180%) contrast(200%);
-  box-shadow:0 10px 30px rgba(0,31,63,.18);
-}
-#tabbar.hidden{display:none}
-.tab-item{
-  flex:0 1 200px;min-width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  color:rgba(255,255,255,.92);font-size:12px;font-weight:600;cursor:pointer;user-select:none;
-  border-radius:999px;padding:6px 4px 4px;white-space:nowrap;
-}
-.tab-item.active{background:rgba(237,237,237,.60);color:rgba(0,122,255,.92);box-shadow:none}
-.tab-item svg{display:block}
-.spinner{width:28px;height:28px;border:3px solid var(--divider);border-top-color:var(--orange500);border-radius:50%;animation:spin 0.8s linear infinite;margin:32px auto}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-.screen-header{
-  position:relative;
-  background:transparent;
-  padding:calc(12px + env(safe-area-inset-top,0px)) clamp(12px,4vw,32px) 12px;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  box-shadow:0 4px 14px rgba(0,31,63,0.06);
-}
-.gear-btn{
-  display:flex;align-items:center;justify-content:center;width:44px;height:44px;
-  border-radius:50%;cursor:pointer;color:var(--navy900);flex:none;
-  transition:background 200ms ease;
-}
-.gear-btn:hover{background:rgba(255,255,255,0.45)}
-.gear-btn:active{transform:scale(0.94)}
-.gear-btn svg{transition:transform 200ms ease}
-.gear-btn:hover svg{transform:rotate(45deg)}
-.logo-badge{
-  width:104px;height:104px;border-radius:50%;background:var(--surface);
-  display:flex;align-items:center;justify-content:center;
-  border:1px solid var(--divider);
-  box-shadow:0 6px 16px rgba(0,31,63,0.28);
-}
-.logo-badge img{width:92px;height:92px;object-fit:contain;display:block}
-.sh-title{font-size:18px;line-height:26px;font-weight:700;letter-spacing:-0.1px;color:var(--navy900)}
-
-.login-screen{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,4vw,40px) clamp(12px,3vw,24px);max-width:440px;margin:0 auto;width:100%}
-.login-card{background:var(--surface);border:1px solid #EDEDEF;border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(0,31,63,.22);width:100%}
-.login-head{display:flex;flex-direction:column;align-items:center;margin:0 0 24px}
-.login-logo{width:72px;height:72px;object-fit:contain;margin-bottom:8px}
-.login-brand{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--navy700);margin-bottom:4px;text-transform:uppercase}
-.login-title{font-size:22px;line-height:30px;font-weight:700;letter-spacing:-0.2px;color:var(--text-1)}
-.field{margin-bottom:14px}
-.field-label{font-size:14px;font-weight:600;color:var(--text-1);margin-bottom:8px}
-.field-input{width:100%;height:50px;border:1.5px solid #ECEDEC;border-radius:10px;padding:12px 14px;font-size:14px;font-family:inherit;color:var(--text-1);background:var(--surface);outline:none;box-sizing:border-box}
-.field-input:focus{border-color:#2D79F3;box-shadow:0 0 0 3px rgba(45,121,243,.12)}
-.login-err{background:#FFF1F0;color:var(--danger);border:1px solid #FFD6D6;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:12px}
-.btn{width:100%;border:none;border-radius:10px;height:50px;padding:0 16px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
-.btn-primary{background:#151717;color:var(--white)}
-.btn-primary:hover:not(:disabled){background:#252727}
-.btn-outline{background:var(--surface);border:1.5px solid #ECEDEC;color:var(--text-1)}
-.btn-outline:hover:not(:disabled){background:var(--bg-alt)}
-.btn:disabled{opacity:0.7;cursor:default}
-.divider-row{display:flex;align-items:center;gap:12px;margin:22px 0}
-.divider{flex:1;height:1px;background:var(--divider)}
-.divider-text{font-size:12px;color:var(--text-3)}
-.google-btn{display:flex;align-items:center;justify-content:center;gap:12px;border:1.5px solid #ECEDEC;border-radius:10px;height:50px;background:var(--surface);width:100%;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600;color:var(--text-1);box-sizing:border-box}
-.google-btn:hover{background:var(--bg-alt)}
-.google-logo{width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex:none}
-.google-logo svg{display:block;width:22px;height:22px}
-.login-switch,.login-forgot{font-size:13px;font-weight:600;color:#2D79F3;cursor:pointer;text-align:center;margin-top:14px}
-.login-switch:hover,.login-forgot:hover{text-decoration:underline}
-.legal-links{font-size:11px;line-height:16px;color:var(--text-3);text-align:center;margin-top:18px}
-.legal-links a{color:var(--navy700);text-decoration:underline}
-.login-back{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:20px;color:var(--navy700);font-size:14px;font-weight:600;cursor:pointer}
-.session-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;text-align:center}
-.session-card .lbl{font-size:12px;color:var(--text-3);margin-bottom:4px}
-.session-card .who{font-size:14px;color:var(--text-2);word-break:break-all}
-.admin-bar{background:var(--orange-soft);border-radius:12px;padding:12px;margin:0 0 16px}
-.admin-bar-label{font-size:12px;color:var(--orange700);font-weight:700;margin-bottom:8px}
-.admin-bar-row{display:flex;gap:8px;flex-wrap:wrap}
-.admin-chip{background:var(--surface);border-radius:999px;padding:6px 16px;font-size:12px;font-weight:600;color:var(--orange700);cursor:pointer}
-.sh-sub{font-size:12px;line-height:16px;color:var(--navy700);opacity:0.9;margin-top:1px}
-.sh-right{display:flex;align-items:center}
-.loader{padding:32px 0}
-
-.pad{padding:16px}
-.body-pad{padding:clamp(12px,2.5vw,28px);padding-bottom:clamp(24px,6vw,48px)}
-
-.hero{
-  border-radius:24px;padding:16px;margin-bottom:16px;cursor:pointer;
-  background:linear-gradient(135deg,var(--navy900),var(--navy700));
-  box-shadow:0 8px 20px rgba(0,31,63,0.18);
-}
-.hero.live{background:linear-gradient(135deg,var(--orange500),var(--orange700))}
-.hero-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.hero-tagline{font-size:11px;line-height:14px;font-weight:700;letter-spacing:0.8px;color:var(--white);opacity:0.9}
-.live-badge{display:flex;align-items:center;gap:4px;background:var(--orange-deep);padding:3px 8px;border-radius:999px}
-.live-badge .dot{width:6px;height:6px;border-radius:3px;background:var(--white)}
-.live-badge-text{font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--white)}
-.hero-meta{font-size:12px;line-height:16px;color:var(--white);opacity:0.85;text-align:right;margin-left:8px;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hero-teams{display:flex;align-items:center;justify-content:space-between}
-.hero-team{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
-.hero-team-name{font-size:12px;line-height:16px;font-weight:700;color:var(--white);text-align:center;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hero-score{align-items:center;padding:0 12px}
-.hero-score-text{font-size:32px;line-height:40px;font-weight:700;letter-spacing:-0.5px;color:var(--white);font-variant-numeric:tabular-nums}
-.hero-date{font-size:14px;font-weight:700;color:var(--white);text-transform:capitalize}
-.hero-time{font-size:16px;font-weight:600;color:var(--white);opacity:0.9;margin-top:2px;font-variant-numeric:tabular-nums}
-.hero-venue{font-size:12px;color:var(--white);opacity:0.85;text-align:center;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-.shield{object-fit:contain;border-radius:8px;background:var(--blue-soft);flex:none}
-.shield-ph{display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--blue-soft);font-size:12px;font-weight:700;color:var(--navy700);flex:none;padding:0 2px}
-
-.section-header{display:flex;align-items:center;gap:8px;margin-top:16px;margin-bottom:12px}
-.section-accent{width:4px;height:18px;border-radius:999px;background:var(--orange500)}
-.section-title{font-size:18px;line-height:26px;font-weight:600;letter-spacing:-0.1px;flex:1}
-
-.cat-card{background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:12px;margin-bottom:12px}
-.cat-title{font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--navy700);margin-bottom:8px}
-.class-head{display:flex;align-items:center;padding:4px 8px;background:var(--bg-alt);border-radius:8px}
-.class-head span{font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--text-3)}
-.class-head .col-team{flex:1}
-.class-head .col-stat{width:44px;text-align:right}
-.class-head .col-pos{width:28px}
-.class-row{display:flex;align-items:center;gap:8px;padding:8px;min-height:44px}
-.class-divider{height:1px;background:var(--divider);margin:0 8px}
-.pos-badge{width:26px;height:26px;border-radius:999px;background:var(--bg-alt);display:flex;align-items:center;justify-content:center;flex:none}
-.pos-badge.first{background:var(--orange-soft)}
-.pos-badge span{font-size:12px;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums}
-.pos-badge.first span{color:var(--orange700)}
-.class-team{flex:1;font-size:14px;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.class-stat{width:44px;text-align:right;font-size:12px;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}
-
-.news-card{background:var(--surface);border-radius:16px;border:1px solid var(--border);overflow:hidden;margin-bottom:12px;cursor:pointer}
-.news-img{width:100%;height:140px;object-fit:cover;display:block;background:var(--bg-alt)}
-.news-body{padding:16px}
-.news-title{font-size:14px;font-weight:600;line-height:20px}
-.news-excerpt{font-size:14px;color:var(--text-2);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-
-.empty{padding:48px 24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.empty-ic{width:56px;height:56px;border-radius:28px;background:var(--bg-alt);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
-.empty-title{font-size:14px;font-weight:600;color:var(--text-1)}
-.empty-sub{font-size:14px;color:var(--text-3);margin-top:4px}
-
-.overlay{position:fixed;inset:0;z-index:100;display:flex}
-.sheet-overlay{background:rgba(0,15,31,0.6);justify-content:flex-end;align-items:flex-end}
-.sheet-backdrop{position:absolute;inset:0}
-.sheet{position:relative;width:100%;max-width:480px;margin:0 auto;background:var(--surface);border-top-left-radius:24px;border-top-right-radius:24px;max-height:92%;display:flex;flex-direction:column}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--divider)}
-.sheet-head-title{font-size:14px;font-weight:600;color:var(--text-2)}
-.sheet-body{overflow-y:auto;padding:16px;padding-bottom:48px}
-.sheet-img{width:100%;height:300px;object-fit:contain;border-radius:12px;background:var(--bg-alt);margin-bottom:16px}
-.news-dtitle{font-size:18px;line-height:26px;font-weight:600;letter-spacing:-0.1px;margin-bottom:8px}
-.news-dbody{font-size:14px;color:var(--text-2);line-height:22px;white-space:pre-wrap}
-.img-overlay{background:rgba(0,0,0,0.94);align-items:center;justify-content:center;cursor:pointer}
-.img-overlay img{max-width:100%;max-height:100%;object-fit:contain}
-.img-close{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));right:20px;z-index:101}
-
-/* Filtro de categoría */
-.cat-box{margin-bottom:8px}
-.cat-box-label{font-size:14px;font-weight:600;margin-bottom:8px;display:none}
-.cat-box-field{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:12px;padding:12px 16px;background:var(--surface);cursor:pointer}
-.cat-box-field .txt{font-size:14px;color:var(--text-1)}
-.cat-box-field .ph{color:var(--text-3)}
-.cat-options{border:1px solid var(--border);border-radius:12px;margin-top:8px;background:var(--surface);overflow:hidden}
-.cat-opt{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--divider);cursor:pointer}
-.cat-opt:last-child{border-bottom:none}
-.cat-opt .lbl{font-size:14px;color:var(--text-1)}
-.cat-opt .lbl.sel{color:var(--navy700);font-weight:700}
-
-/* MatchCard */
-.m-card{background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:16px;cursor:pointer}
-.matches-grid{display:grid;grid-template-columns:1fr;gap:12px}
-@media (min-width:900px){.matches-grid{grid-template-columns:repeat(2,1fr);column-gap:16px}}
-.m-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.m-chips{display:flex;align-items:center;gap:4px;flex-shrink:1;min-width:0}
-.chip-cat{background:var(--blue-soft);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--navy700);white-space:nowrap}
-.m-round{font-size:12px;color:var(--text-3);flex-shrink:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.status-badge{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--bg-alt);font-size:12px;color:var(--text-2);white-space:nowrap}
-.status-badge .dot{width:6px;height:6px;border-radius:3px;background:var(--white)}
-.status-badge.live{background:var(--orange500);color:var(--white);font-weight:700}
-.m-teams{display:flex;align-items:center;justify-content:space-between}
-.m-team{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
-.m-team-name{font-size:12px;color:var(--text-1);text-align:center;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.m-score{font-size:22px;line-height:30px;font-weight:700;letter-spacing:-0.2px;color:var(--text-1);padding:0 16px;font-variant-numeric:tabular-nums}
-.m-vs{font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--navy-cont-text);background:var(--navy-cont);padding:4px 12px;border-radius:8px}
-.m-venue{margin-top:12px;text-align:center}
-.m-venue-div{height:1px;background:var(--divider);margin-bottom:12px}
-.m-venue-text{font-size:12px;color:var(--text-3);text-align:center}
-.m-venue-map{font-size:12px;color:var(--navy700);font-weight:600;text-align:center;margin-top:2px;cursor:pointer}
-
-/* Tabla de posiciones */
-.st{background:var(--surface);border-radius:16px;border:1px solid var(--border);overflow:hidden;margin-bottom:16px}
-.st-title{display:flex;align-items:center;gap:8px;background:var(--navy-cont);padding:8px 16px;font-size:14px;font-weight:700;color:var(--navy-cont-text)}
-.st-dot{width:8px;height:8px;border-radius:4px;background:var(--orange500);flex:none}
-.st-wrap{display:flex}
-.st-team{width:170px;flex:none}
-.st-th-team{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;background:var(--bg-alt);border-right:1px solid var(--border);font-size:12px;font-weight:700;color:var(--text-2)}
-.st-th-team span:first-child{width:20px;text-align:center}
-.st-trow{display:flex;align-items:center;gap:8px;height:52px;padding:0 8px;border-right:1px solid var(--border)}
-.st-trow .pos{width:20px;text-align:center;font-size:12px;font-weight:700;color:var(--text-3);font-variant-numeric:tabular-nums}
-.st-trow .tname{flex:1;font-size:12px;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.st-nums{flex:1;overflow-x:auto;scrollbar-width:none}
-.st-nums::-webkit-scrollbar{display:none}
-.st-nums-inner{min-width:400px}
-.st-th{display:flex}
-.st-th-cell{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--bg-alt);font-size:12px;font-weight:700;color:var(--text-2)}
-.st-drow{display:flex}
-.st-dcell{width:40px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-1);font-variant-numeric:tabular-nums}
-.st-dcell.points{font-weight:800;color:var(--orange500)}
-.st-row-border{border-top:1px solid var(--divider)}
-.st-row-qualify{background:#F3F7FD}
-.st-row-first{background:var(--orange-soft)}
-.st-foot{display:flex;align-items:center;gap:8px;background:var(--bg-alt);border-top:1px solid var(--border);padding:8px 16px;font-size:12px;color:var(--text-2)}
-.st-foot .dot{width:10px;height:10px;border-radius:5px;background:var(--orange500);flex:none}
-@media (min-width:900px){
-  .st-team{width:220px}
-  .st-th-cell,.st-dcell{width:48px}
-  .st-nums-inner{min-width:480px}
-}
-
-/* Rankings */
-.r-wrap{display:grid;gap:8px}
-@media (min-width:900px){.r-wrap{grid-template-columns:repeat(2,1fr);gap:8px 16px}}
-.r-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}
-.r-badge{width:28px;height:28px;border-radius:14px;background:var(--navy-cont);display:flex;align-items:center;justify-content:center;flex:none;font-size:12px;font-weight:700;color:var(--navy-cont-text);font-variant-numeric:tabular-nums}
-.r-badge.first{background:var(--orange500);color:var(--white)}
-.r-text{flex:1;min-width:0}
-.r-name{font-size:14px;font-weight:600;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.r-team{font-size:12px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.r-goals{text-align:right;flex:none}
-.r-goal-num{font-size:22px;line-height:30px;font-weight:700;letter-spacing:-0.2px;color:var(--orange500);font-variant-numeric:tabular-nums}
-.r-goal-lbl{font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--text-3)}
-
-/* Medios */
-.g-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-@media (min-width:640px){.g-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}}
-.g-item{position:relative;cursor:pointer}
-.g-img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--bg-alt);display:block}
-
-/* Detalle */
-.detail-nav{
-  background:var(--navy900);border-bottom-left-radius:16px;border-bottom-right-radius:16px;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:calc(40px + env(safe-area-inset-top,0px)) clamp(16px,4vw,48px) 12px;
-}
-.detail-nav-title{font-size:14px;font-weight:600;color:var(--white);flex:1;text-align:center;margin:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.score-header{
-  background:linear-gradient(135deg,var(--navy900),var(--navy700));
-  padding:16px 16px 24px;
-}
-.score-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.score-pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.16);padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--white);opacity:0.9}
-.score-pill .dot{width:6px;height:6px;border-radius:3px;background:var(--white)}
-.score-pill.live{background:var(--orange500);opacity:1}
-.score-round{font-size:12px;color:var(--white);opacity:0.85;text-align:right;margin-left:8px;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.score-row{display:flex;align-items:center;justify-content:space-between}
-.score-team{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
-.score-team-name{font-size:14px;font-weight:600;color:var(--white);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.score-num{padding:0 16px;align-items:center}
-.score-value{font-size:32px;line-height:40px;font-weight:700;letter-spacing:-0.5px;color:var(--white);font-variant-numeric:tabular-nums}
-.score-vs{font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--white);opacity:0.8}
-.score-info{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:16px;border-top:1px solid rgba(255,255,255,0.14);padding-top:12px}
-.score-info-text{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--white);opacity:0.9}
-.tab-track{background:var(--bg-alt);border-radius:999px;padding:4px;display:flex}
-.tab-pill{flex:1;padding:8px 0;border-radius:999px;text-align:center;font-size:14px;font-weight:600;color:var(--text-2);cursor:pointer}
-.tab-pill.active{background:var(--surface);color:var(--navy700);box-shadow:0 2px 6px rgba(0,31,63,0.08)}
-.tabs-wrap{padding:0 16px;margin-top:-16px;position:relative;margin-bottom:12px}
-.timeline-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--divider)}
-.tl-ic{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;flex:none}
-.tl-main{flex:1}
-.tl-top{display:flex;justify-content:space-between;align-items:center}
-.tl-lbl{font-size:11px;font-weight:700;letter-spacing:0.8px}
-.tl-min{font-size:12px;color:var(--text-3)}
-.tl-player{font-size:14px;font-weight:600;color:var(--text-1);margin-top:2px}
-.tl-assist{font-size:12px;color:var(--text-3);margin-top:2px}
-.g-detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-@media (min-width:640px){.g-detail-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}}
-.g-detail-img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--bg-alt);display:block}
-
-.loading-screen{display:flex;align-items:center;justify-content:center;padding:32px 0}
-.section-list-title{font-size:11px;font-weight:700;letter-spacing:0.8px;color:var(--text-3);margin:12px 0 8px}
-.icon-btn{display:flex;align-items:center;justify-content:center;padding:4px;cursor:pointer}
-
-/* Splash */
-#splash{
-  position:fixed;inset:0;z-index:200;background:var(--bg);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  opacity:1;transition:opacity 0.4s ease;
-}
-#splash.hide{opacity:0;pointer-events:none}
-.splash-logo{width:160px;height:160px;object-fit:contain;animation:splashIn 0.6s cubic-bezier(0.34,1.3,0.64,1) both}
-@keyframes splashIn{from{opacity:0;transform:scale(0.85)}to{opacity:1;transform:scale(1)}}
-.splash-bar{position:absolute;bottom:64px;width:96px;height:4px;border-radius:999px;background:linear-gradient(90deg,var(--navy900),var(--navy500));animation:splashIn 0.6s ease 0.15s both}
-
-.sticky-filter{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px clamp(12px,2.5vw,28px) 12px}
-@media (min-width:1024px){
-  .sh-title{font-size:22px;line-height:30px}
-  .section-title{font-size:20px;line-height:28px}
-  .hero-score-text,.score-value{font-size:40px;line-height:48px}
-}
-
-/* ===== Refinamiento visual (misma paleta, sin cambiar opciones) ===== */
-:root{
-  --card-shadow:0 1px 2px rgba(0,31,63,0.04),0 4px 14px rgba(0,31,63,0.05);
-  --card-shadow-hover:0 2px 4px rgba(0,31,63,0.06),0 12px 26px rgba(0,31,63,0.11);
-  --ring:0 0 0 3px var(--navy-cont);
-}
-::selection{background:var(--navy-cont);color:var(--navy-cont-text)}
-:focus-visible{outline:3px solid var(--navy-cont);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important}
-}
-#views::-webkit-scrollbar{width:6px;height:6px}
-#views::-webkit-scrollbar-thumb{background:rgba(0,31,63,0.16);border-radius:999px}
-#views::-webkit-scrollbar-thumb:hover{background:rgba(0,31,63,0.28)}
-
-#tabbar{
-  background:rgba(0,122,255,.40);
-  border:1px solid rgba(255,255,255,.45);
-  backdrop-filter:blur(12px) saturate(180%) contrast(200%);
-  -webkit-backdrop-filter:blur(12px) saturate(180%) contrast(200%);
-  box-shadow:0 10px 30px rgba(0,31,63,.18);
-}
-.tab-item{border-radius:999px;transition:color 200ms ease,background 200ms ease,transform 120ms ease}
-.tab-item:active{transform:scale(0.94)}
-.tab-item.active{background:rgba(237,237,237,.60);color:rgba(0,122,255,.92);box-shadow:none}
-
-.screen-header,.detail-nav,.score-header,.hero{position:relative;overflow:hidden}
-.screen-header::after,.detail-nav::after,.score-header::after,.hero::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(115% 85% at 12% 0%,rgba(255,255,255,0.10),transparent 46%);
-}
-.hero.live::after{background:radial-gradient(115% 85% at 12% 0%,rgba(255,255,255,0.16),transparent 50%)}
-.detail-nav{box-shadow:0 6px 18px rgba(0,31,63,0.16)}
-
-.settings-ic{transition:opacity 200ms ease,transform 200ms ease}
-.settings-ic:hover{opacity:1;transform:rotate(45deg)}
-.logo-badge{box-shadow:0 8px 24px rgba(0,31,63,0.22),inset 0 1px 0 rgba(255,255,255,0.5)}
-
-button{transition:transform 120ms ease,box-shadow 200ms ease,filter 200ms ease,background 200ms ease,border-color 200ms ease,opacity 200ms ease}
-button:active:not(:disabled){transform:scale(0.98)}
-.btn{border-radius:14px}
-.btn-primary{box-shadow:0 1px 0 rgba(255,255,255,0.22) inset,0 6px 16px rgba(232,93,0,0.28)}
-.btn-primary:hover:not(:disabled){filter:brightness(1.06)}
-.btn-outline:hover:not(:disabled){background:var(--navy-cont);border-color:var(--navy700)}
-.btn:disabled{opacity:0.7;transform:none !important}
-.field-input{border-radius:14px;transition:border-color 200ms ease,box-shadow 200ms ease}
-.field-input:focus{border-color:var(--navy500);box-shadow:var(--ring)}
-.google-btn{user-select:none}
-
-.hero{transition:transform 200ms ease,box-shadow 200ms ease}
-.hero:active{transform:scale(0.985)}
-.cat-card,.news-card,.m-card,.st{border-radius:18px;box-shadow:var(--card-shadow);transition:transform 200ms ease,border-color 200ms ease,box-shadow 200ms ease}
-.r-row{border-radius:14px;box-shadow:var(--card-shadow);transition:transform 200ms ease,border-color 200ms ease,box-shadow 200ms ease}
-@media (hover:hover){
-  .m-card:hover,.news-card:hover,.cat-card:hover,.r-row:hover{border-color:#D5D9DE;box-shadow:var(--card-shadow-hover);transform:translateY(-1px)}
-  .news-card:hover .news-img{transform:scale(1.04)}
-  .g-item:hover .g-img,.g-detail-img:hover{transform:scale(1.05)}
-}
-.news-img{transition:transform 260ms ease}
-.chip-cat{padding:3px 10px}
-.cat-opt{transition:background 200ms ease}
-.cat-opt:hover{background:var(--bg-alt)}
-.cat-box-field{transition:border-color 200ms ease,box-shadow 200ms ease}
-.tab-pill{transition:color 200ms ease,box-shadow 200ms ease}
-.tab-pill.active{box-shadow:0 3px 8px rgba(0,31,63,0.10)}
-
-.admin-chip{transition:background 200ms ease,box-shadow 200ms ease,transform 120ms ease}
-.admin-chip:hover{background:var(--bg-alt)}
-.admin-chip:active{transform:scale(0.96)}
-.m-venue-map,.login-back{transition:color 200ms ease}
-.m-venue-map:hover,.login-back:hover{text-decoration:underline}
-
-.empty-ic{box-shadow:inset 0 0 0 1px var(--divider)}
-.sheet{box-shadow:0 -24px 60px rgba(0,15,31,0.32)}
-.g-item{overflow:hidden}
-.g-item .g-img,.g-detail-img{transition:transform 260ms ease}
-.icon-btn{transition:background 200ms ease;border-radius:10px}
-.icon-btn:hover{background:rgba(255,255,255,0.14)}
-
-.live-badge .dot,.status-badge.live .dot{animation:blink 1.2s ease-in-out infinite}
-@keyframes blink{50%{opacity:0.25}}
-
-/* ===== Logo en los headers + banner compacto + animaciones ===== */
-.logo-mark{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--divider);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 12px rgba(0,31,63,0.22),inset 0 1px 0 rgba(255,255,255,0.5)}
-.logo-mark img{width:34px;height:34px;object-fit:contain;display:block}
-.logo-mark-sm{width:34px;height:34px;box-shadow:0 3px 8px rgba(0,31,63,0.28),inset 0 1px 0 rgba(255,255,255,0.4)}
-.logo-mark-sm img{width:28px;height:28px}
-.sh-block{flex:1;text-align:center;min-width:0;padding:0 6px}
-.detail-nav-title{margin:0 8px}
-
-.hero-section{position:relative;background:var(--bg-alt);margin:0 auto 20px;max-width:760px;width:100%;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,31,63,0.14)}
-.hero-section img,.hero-section video{width:100%;height:auto;aspect-ratio:16/9;display:block;object-fit:cover;object-position:center}
-.hero-section .hidden{display:none !important}
-
-.hero{padding:10px 12px;margin-bottom:12px;box-shadow:0 6px 16px rgba(0,31,63,0.16)}
-.hero-top{margin-bottom:8px}
-.hero-team{gap:2px}
-.hero-team-name{font-size:10.5px;line-height:14px;max-width:92px}
-.hero-score{padding:0 8px}
-.hero-score-text{font-size:24px;line-height:30px}
-.hero-when{font-size:14px;line-height:18px;font-weight:700;color:var(--white);text-transform:capitalize;white-space:nowrap}
-.hero-tagline,.hero-meta{font-size:10px;line-height:13px}
-.live-badge{padding:2px 8px}
-.live-badge-text{font-size:10px}
-@media (min-width:1024px){.hero-score-text{font-size:30px;line-height:38px}}
-
-@keyframes viewIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes sheetUp{from{transform:translateY(48px);opacity:0}to{transform:translateY(0);opacity:1}}
-@keyframes popIn{from{opacity:0;transform:scale(0.94)}to{opacity:1;transform:scale(1)}}
-#views.view-switch>*{animation:viewIn 0.4s cubic-bezier(0.16,1,0.3,1) both}
-#views.view-switch>*:nth-child(2){animation-delay:0.06s}
-#views.view-switch>*:nth-child(3){animation-delay:0.12s}
-#views.view-switch>*:nth-child(4){animation-delay:0.18s}
-.overlay{animation:fadeIn 0.22s ease both}
-.sheet{animation:sheetUp 0.3s cubic-bezier(0.2,0.7,0.3,1) both}
-.img-overlay img{animation:popIn 0.28s ease both}
+  :root{
+    --navy900:#001F3F; --navy700:#2F486A; --navy500:#3A5F94;
+    --orange500:#FF6B00; --orange700:#E85D00;
+    --text:#191C1D; --text2:#5A6068; --border:#E1E3E4; --surface:#FFFFFF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--text);font-size:15px;line-height:1.7;min-height:100vh;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.94) 0%, rgba(255,255,255,.82) 24%, rgba(255,255,255,0) 78%),
+      linear-gradient(180deg, rgba(0,31,63,0) 58%, rgba(0,31,63,.14) 100%),
+      linear-gradient(90deg,#E85D00 0%,#FF6B00 32%,#3A5F94 68%,#001F3F 100%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:clamp(14px,3vw,28px) clamp(12px,3vw,24px) 72px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:12px;color:var(--navy900);font-family:Montserrat,sans-serif;font-weight:800;font-size:18px;letter-spacing:.4px}
+  .brand img{width:46px;height:46px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;box-shadow:0 6px 16px rgba(0,31,63,.22)}
+  .nav{display:flex;gap:8px;flex-wrap:wrap}
+  .nav a{color:var(--navy900);font-size:13px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:8px 14px;backdrop-filter:blur(8px)}
+  .nav a:hover{background:#fff}
+  .card{background:var(--surface);border:1px solid #EDEDEF;border-radius:22px;padding:clamp(22px,4vw,46px);box-shadow:0 24px 60px rgba(0,31,63,.22)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--orange700);margin-bottom:12px}
+  .eyebrow::before{content:"";width:22px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--orange500),var(--orange700))}
+  h1{font-family:Montserrat,sans-serif;font-size:clamp(30px,5vw,50px);line-height:1.12;letter-spacing:-1px;color:var(--navy900);margin-bottom:16px}
+  h2{font-family:Montserrat,sans-serif;font-size:clamp(20px,3vw,27px);line-height:1.3;color:var(--navy900);margin:38px 0 12px}
+  h2:first-of-type{margin-top:26px}
+  h3{font-size:16px;color:var(--navy700);margin:22px 0 6px}
+  p{margin:0 0 14px;color:var(--text2)}
+  p.lead{font-size:17px;line-height:1.75;color:#3C4450;margin-bottom:22px;max-width:780px}
+  strong{color:var(--text)}
+  ul,ol{margin:0 0 16px 22px;color:var(--text2)}
+  li{margin-bottom:8px}
+  a{color:var(--navy500);text-decoration:underline}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 8px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 22px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{background:linear-gradient(90deg,var(--orange500),var(--orange700));color:#fff;box-shadow:0 10px 24px rgba(232,93,0,.28)}
+  .btn-secondary{background:#fff;color:var(--navy900);border:1.5px solid var(--border)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 6px}
+  .feature{background:#F7F9FC;border:1px solid var(--border);border-radius:16px;padding:18px 18px 16px}
+  .feature .ic{width:38px;height:38px;border-radius:10px;background:rgba(58,95,148,.10);display:flex;align-items:center;justify-content:center;margin-bottom:10px;color:var(--navy700)}
+  .feature h3{margin:0 0 6px;font-size:15px}
+  .feature p{font-size:13.5px;margin:0;line-height:1.6}
+  .box{background:#FFF7F0;border-left:4px solid var(--orange500);border-radius:10px;padding:14px 18px;margin:18px 0}
+  .box p:last-child{margin-bottom:0}
+  .toc{background:#F7F9FC;border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin:24px 0}
+  .toc-title{font-weight:800;color:var(--navy900);margin-bottom:6px}
+  .toc ul{margin:0 0 0 18px}
+  .toc a{text-decoration:none}
+  .divider{height:1px;background:var(--border);margin:30px 0}
+  .footer{margin-top:30px;text-align:center;color:var(--text2);font-size:13px}
+  .footer a{color:var(--navy900);font-weight:600}
+  .pill{display:inline-block;background:rgba(52,168,83,.12);color:#1E7A3C;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:middle}
+  @media (max-width:600px){.card{border-radius:16px;padding:20px}.brand{font-size:16px}.nav a{padding:7px 11px;font-size:12px}}
 </style>
 </head>
 <body>
-<div class="phone">
-  <div class="brand-bg"></div>
-  <main id="views"></main>
-  <nav id="tabbar"></nav>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><img src="Logo.png" alt="Copa ACO"><span>COPA ACO</span></div>
+    <div class="nav">
+      <a href="app/">Abrir la app</a>
+      <a href="#proposito">Propósito</a>
+      <a href="#acceso">Acceso con Google</a>
+      <a href="privacidad/">Privacidad</a>
+      <a href="terminos/">Términos</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="eyebrow">Sitio oficial del torneo</div>
+    <h1>Copa ACO: información y administración del torneo de fútbol juvenil <span class="pill">Acceso público</span></h1>
+    <p class="lead">
+      <strong>Copa ACO</strong> es una plataforma web y móvil creada para organizar y difundir el torneo de fútbol juvenil del mismo nombre.
+      Aquí puedes consultar <strong>partidos, horarios, sedes, marcadores, tablas de posiciones, rankings, noticias y galería</strong>
+      de manera <strong>pública y gratuita, sin necesidad de crear una cuenta ni iniciar sesión</strong>.
+    </p>
+    <p>
+      La plataforma también incluye herramientas privadas para el comité organizador y para los responsables de cada equipo:
+      el panel de administración permite capturar equipos, jugadores, partidos y resultados, y el panel de equipos permite a
+      cada responsable mantener únicamente la información de su propio equipo. Esas herramientas sí requieren una cuenta
+      autorizada, pero <strong>la información del torneo siempre se puede ver sin acceder</strong>.
+    </p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="app/">Ver partidos, tablas y rankings →</a>
+      <a class="btn btn-secondary" href="#proposito">Conocer el propósito de la app</a>
+    </div>
+
+    <div class="toc">
+      <div class="toc-title">En esta página</div>
+      <ul>
+        <li><a href="#proposito">Propósito de la aplicación</a></li>
+        <li><a href="#funciones">Qué puedes hacer sin iniciar sesión</a></li>
+        <li><a href="#usuariosp">Quiénes usan Copa ACO</a></li>
+        <li><a href="#acceso">Acceso con Google: por qué se solicita</a></li>
+        <li><a href="#datos">Datos y privacidad</a></li>
+        <li><a href="#legal">Política de privacidad y términos</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+      </ul>
+    </div>
+
+    <h2 id="proposito">1. Propósito de la aplicación</h2>
+    <p>
+      El propósito de Copa ACO es <strong>centralizar en un solo lugar toda la información del certamen</strong> y reducir la
+      confusión que generan los mensajes dispersos, las capturas de pantalla y los listados impresos. Familias, jugadores,
+      entrenadores y aficionados pueden entrar en cualquier momento desde el celular o la computadora para saber cuándo juega
+      su equipo, dónde se disputa el partido, cuál fue el resultado y cómo va la clasificación.
+    </p>
+    <p>
+      Al mismo tiempo, la plataforma sirve como <strong>herramienta operativa para la organización</strong>: registrar la
+      estructura de competencia por categorías, mantener el catálogo de equipos y jugadores, publicar comunicados y
+      conservar un historial consultable de resultados. Todo ello con controles de acceso para que cada persona vea y modifique
+      únicamente lo que le corresponde.
+    </p>
+    <p>
+      Copa ACO no es una tienda, no solicita pagos dentro de la aplicación y no se utiliza para publicidad comercial ni para
+      recopilar datos con fines de marketing. Su único objetivo es informar y administrar el torneo deportivo.
+    </p>
+
+    <h2 id="funciones">2. Qué puedes hacer sin iniciar sesión</h2>
+    <div class="grid">
+      <div class="feature">
+        <div class="ic">📅</div>
+        <h3>Consultar partidos</h3>
+        <p>Revisa el calendario por categoría, con fecha, hora, sede y estado de cada encuentro.</p>
+      </div>
+      <div class="feature">
+        <div class="ic">🏆</div>
+        <h3>Ver resultados y tablas</h3>
+        <p>Consulta marcadores, puntos, posiciones por grupo y rankings de goleo actualizados.</p>
+      </div>
+      <div class="feature">
+        <div class="ic">📰</div>
+        <h3>Leer noticias y galería</h3>
+        <p>Entérate de comunicados oficiales y mira las imágenes publicadas por la organización.</p>
+      </div>
+      <div class="feature">
+        <div class="ic">📍</div>
+        <h3>Encontrar sedes</h3>
+        <p>Desde cada partido puedes abrir la ubicación de la sede en el servicio de mapas.</p>
+      </div>
+    </div>
+    <p style="margin-top:14px">
+      Para explorar esas funciones entra a <a href="app/"><strong>la aplicación pública</strong></a>. No hay pantalla de acceso
+      obligatoria: el botón de ingreso solo aparece cuando haces clic en el ícono de configuración y decides iniciar sesión.
+    </p>
+
+    <h2 id="usuariosp">3. Quiénes usan Copa ACO</h2>
+    <ul>
+      <li><strong>Familias y aficionados:</strong> consultan el calendario y los resultados sin crear cuenta.</li>
+      <li><strong>Jugadores y entrenadores:</strong> revisan su categoría, horarios y clasificación.</li>
+      <li><strong>Responsables de equipo:</strong> reciben credenciales creadas por el administrador y capturan o corrigen la información de los jugadores de su equipo.</li>
+      <li><strong>Comité organizador:</strong> administra equipos, sedes, partidos, noticias, imágenes y reglas de competencia desde el panel de administración.</li>
+    </ul>
+    <p>
+      Las cuentas de administrador y de equipo son privadas y están restringidas por permisos. Un responsable de equipo
+      <strong>no puede</strong> ver ni modificar la información de otros equipos, y ningún usuario sin autorización puede
+      acceder al panel de administración.
+    </p>
+
+    <h2 id="acceso">4. Acceso con Google: por qué se solicita</h2>
+    <p>
+      La aplicación ofrece el botón <strong>«Continuar con Google»</strong> como una forma cómoda y segura de iniciar sesión
+      para los usuarios autorizados (por ejemplo, responsables de equipo). El acceso con Google es <strong>opcional</strong>:
+      quienes solo quieren consultar resultados no necesitan usarlo.
+    </p>
+    <p>
+      Cuando un usuario elige esta opción, solicitamos únicamente los datos básicos de perfil necesarios para identificarlo:
+      <strong>correo electrónico, nombre, foto de perfil y un identificador único de su cuenta</strong>.
+      <strong>No pedimos permiso para leer correos, contactos, calendario, archivos, unidades de almacenamiento ni historial de navegación.</strong>
+      Tampoco usamos esa información para mostrar publicidad, crear perfiles comerciales ni compartirla con terceros.
+    </p>
+    <div class="box">
+      <p>
+        <strong>Uso limitado de datos:</strong> la información recibida de las APIs de Google se usa exclusivamente para
+        autenticar al usuario y mantener su cuenta de forma segura, de acuerdo con la
+        <a href="https://policies.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>,
+        incluidos sus requisitos de uso limitado. Puedes revocar el acceso desde la configuración de seguridad de tu cuenta de Google.
+      </p>
+    </div>
+    <p>
+      El propósito de esta integración es solamente <strong>verificar la identidad del usuario autorizado</strong> y asociarlo
+      con su rol dentro del torneo. No es obligatorio para navegar por el sitio ni para consultar la información pública.
+    </p>
+
+    <h2 id="datos">5. Datos y privacidad</h2>
+    <p>
+      Tratamos dos tipos de información: los <strong>datos públicos del torneo</strong> (equipos, marcadores, tablas y noticias),
+      que se muestran abiertamente porque esa es la finalidad del sitio; y los <strong>datos de cuenta</strong> de los usuarios
+      autorizados, que se manejan con Firebase Authentication y Firestore bajo reglas de seguridad que limitan el acceso.
+    </p>
+    <p>
+      Las contraseñas no se almacenan en texto plano y la sesión se conserva localmente para que el usuario no tenga que
+      ingresar repetidamente. No vendemos, rentamos ni compartimos datos personales con anunciantes o corredores de información.
+      La explicación completa está en nuestra <a href="privacidad/">política de privacidad</a>.
+    </p>
+
+    <h2 id="legal">6. Política de privacidad y términos del servicio</h2>
+    <p>
+      Antes de usar las funciones que requieren cuenta, te recomendamos leer estos documentos. Están disponibles
+      públicamente, sin acceso, para que cualquier persona pueda revisarlos:
+    </p>
+    <ul>
+      <li><a href="privacidad/"><strong>Política de privacidad</strong></a>: qué datos recopilamos, por qué, con quién los compartimos, retención, seguridad, datos de Google y tus derechos.</li>
+      <li><a href="terminos/"><strong>Términos y condiciones del servicio</strong></a>: reglas de uso, cuentas y permisos, contenido, propiedad intelectual, responsabilidades y acceso con Google.</li>
+    </ul>
+
+    <h2 id="contacto">7. Contacto</h2>
+    <p>
+      Si tienes preguntas sobre el torneo, sobre tu cuenta, sobre el acceso con Google o sobre el tratamiento de tus datos,
+      escríbenos a <strong>Copa.aco.soporte.app@gmail.com</strong>. Atendemos los mensajes relacionados con privacidad,
+      soporte y corrección de información.
+    </p>
+
+    <div class="divider"></div>
+    <div class="footer">
+      <p>
+        <strong>Copa ACO</strong> · Plataforma informativa y de administración del torneo.<br>
+        <a href="app/">Abrir la aplicación</a> ·
+        <a href="privacidad/">Política de privacidad</a> ·
+        <a href="terminos/">Términos de servicio</a>
+      </p>
+      <p style="margin-top:8px">© 2026 Copa ACO. Todos los derechos reservados.</p>
+    </div>
+  </div>
 </div>
-<div id="splash">
-  <img class="splash-logo" src="Logo.png" alt="COPA ACO">
-  <div class="splash-bar"></div>
-</div>
-<script>
-/* Si ocurre cualquier error de JavaScript, quitar el splash para no dejar la pantalla congelada. */
-window.addEventListener('error', function () {
-  var sp = document.getElementById('splash');
-  if (sp && !sp.classList.contains('hide')) sp.classList.add('hide');
-});
-setTimeout(function () {
-  var sp = document.getElementById('splash');
-  if (sp && !sp.classList.contains('hide')) sp.classList.add('hide');
-}, 5000);
-var FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyCwejmTDXTb7pvA1oCTxx_Vx8YuWXqIm94',
-  authDomain: 'copa-aco.firebaseapp.com',
-  projectId: 'copa-aco',
-  storageBucket: 'copa-aco.firebasestorage.app',
-  messagingSenderId: '989237565338',
-  appId: '1:989237565338:web:6ce426600c2cfca2470c23'
-};
-var TOURNAMENT_ID = 'copa-aco';
-
-firebase.initializeApp(FIREBASE_CONFIG);
-var db = firebase.firestore();
-var auth = firebase.auth();
-auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-var googleProvider = new firebase.auth.GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
-function col(name) { return db.collection('tournaments').doc(TOURNAMENT_ID).collection(name); }
-
-var MATCH_CATEGORIES = [
-  { label: '2008-2009 Sub 17', value: 'Sub 17' },
-  { label: '2010-2011 Juvenil Mayor', value: 'Juvenil Mayor' },
-  { label: '2012-2013 Juvenil Menor', value: 'Juvenil Menor' },
-  { label: '2014-2015 Infantil Mayor', value: 'Infantil Mayor' },
-  { label: '2016-2017 Infantil Niños Heroes', value: 'Infantil Niños Heroes' },
-  { label: '2018-2019 Infantil menor', value: 'Infantil Menor' }
-];
-function getCategoryLabel(value) { if (!value) return ''; var c = MATCH_CATEGORIES.find(function (m) { return m.value === value; }); return c ? c.label : value; }
-
-var STATUS_LABEL = { scheduled: 'Programado', live: 'EN VIVO', finished: 'Finalizado', postponed: 'Aplazado' };
-
-var matches = [], teams = [], news = [], gallery = [], banners = [];
-var bannerIndex = 0, bannerTimer = null;
-var loadedCount = 0;
-var booted = false, splashDone = false;
-
-var state = {
-  tab: 'home',
-  detailId: null,
-  matchTab: 0,
-  matFilter: '', tabFilter: '', rankFilter: '',
-  catOpen: null,
-  news: null,
-  image: null
-};
-var loaded = { matches: false, teams: false, news: false, gallery: false };
-var login = { open: false, mode: 'login', email: '', password: '', loading: false, error: '' };
-var authUser = null, isAdminUser = false;
-var ADMIN_EMAIL = 'Copa.aco.soporte.app@gmail.com';
-
-function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function initials(name) {
-  return String(name || '').split(' ').filter(Boolean).slice(0, 2).map(function (w) { return (w[0] || '').toUpperCase(); }).join('');
-}
-function ic(name, size, color, sw) {
-  var style = color ? ' style="color:' + color + '"' : '';
-  return '<i data-lucide="' + name + '" width="' + size + '" height="' + size + '" stroke-width="' + (sw || 2) + '"' + style + '></i>';
-}
-function shield(name, uri, size) {
-  var ini = esc(initials(name));
-  if (uri) {
-    return '<img class="shield" src="' + esc(uri) + '" width="' + size + '" height="' + size + '" data-ini="' + ini + '" alt="' + esc(name) + '">';
-  }
-  return '<div class="shield-ph" style="width:' + size + 'px;height:' + size + 'px">' + ini + '</div>';
-}
-function fmtDateShort(ts) { return new Date(ts).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }); }
-function fmtDateWeek(ts) { return new Date(ts).toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' }); }
-function fmtTime(ts) { return new Date(ts).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
-function statusBadge(m) {
-  if (m.status === 'live') return '<span class="status-badge live"><span class="dot"></span>EN VIVO</span>';
-  if (m.status === 'scheduled') return '<span class="status-badge">' + fmtDateShort(m.scheduledAt) + ' · ' + fmtTime(m.scheduledAt) + '</span>';
-  return '<span class="status-badge">' + STATUS_LABEL[m.status] + '</span>';
-}
-
-function computeStandings(matches, teams) {
-  var rows = new Map();
-  teams.forEach(function (team) {
-    rows.set(team.id, {
-      teamId: team.id, teamName: team.name, shieldUrl: team.shieldUrl, group: team.group, category: team.category,
-      points: 0, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, goalDifference: 0, winPercentage: 0, fairPlayPoints: 0
-    });
-  });
-  var applyResult = function (row, gf, ga) {
-    row.played += 1; row.goalsFor += gf; row.goalsAgainst += ga;
-    if (gf > ga) { row.won += 1; row.points += 3; }
-    else if (gf === ga) { row.drawn += 1; row.points += 1; }
-    else { row.lost += 1; }
-  };
-  matches.forEach(function (m) {
-    if (m.status !== 'finished') return;
-    var home = rows.get(m.homeTeamId);
-    var away = rows.get(m.awayTeamId);
-    if (home) applyResult(home, m.homeScore, m.awayScore);
-    if (away) applyResult(away, m.awayScore, m.homeScore);
-  });
-  var all = [];
-  rows.forEach(function (row) {
-    row.goalDifference = row.goalsFor - row.goalsAgainst;
-    row.winPercentage = row.played > 0 ? Math.round((row.won / row.played) * 100) : 0;
-    all.push(row);
-  });
-  return all;
-}
-function sortByWins(rows) {
-  return rows.slice().sort(function (a, b) {
-    return (b.won - a.won) || (b.points - a.points) || (b.goalDifference - a.goalDifference);
-  });
-}
-
-function groupByCategory(standings, filter) {
-  var grouped = new Map();
-  standings.forEach(function (row) {
-    if (filter && row.category !== filter) return;
-    if (!filter && !(row.played > 0)) return;
-    var key = getCategoryLabel(row.category) || 'Sin categoría';
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(row);
-  });
-  var out = [];
-  grouped.forEach(function (data, title) { out.push({ title: title, data: sortByWins(data) }); });
-  out.sort(function (a, b) { return a.title.localeCompare(b.title); });
-  return out;
-}
-
-function catSelect(slot, label) {
-  var keyMap = { mat: 'matFilter', tab: 'tabFilter', rank: 'rankFilter' };
-  var key = keyMap[slot];
-  var value = state[key];
-  var open = state.catOpen === slot;
-  var box = '<div class="cat-box">';
-  if (label) box += '<div class="cat-box-label">' + esc(label) + '</div>';
-  box += '<div class="cat-box-field" data-action="toggle-cat" data-id="' + slot + '">';
-  box += '<span class="txt' + (value ? '' : ' ph') + '">' + (value ? esc(getCategoryLabel(value)) : 'Filtrar por categoría') + '</span>';
-  box += ic('chevron-down', 18, 'var(--text-3)');
-  box += '</div>';
-  if (open) {
-    box += '<div class="cat-options">';
-    box += '<div class="cat-opt" data-action="cat-select" data-id="' + key + '::' + '">';
-    box += '<span class="lbl' + (value ? '' : ' sel') + '">Todas</span>';
-    if (!value) box += ic('check', 16, 'var(--navy700)');
-    box += '</div>';
-    MATCH_CATEGORIES.forEach(function (c) {
-      var selected = c.value === value;
-      box += '<div class="cat-opt" data-action="cat-select" data-id="' + key + '::' + c.value + '">';
-      box += '<span class="lbl' + (selected ? ' sel' : '') + '">' + esc(c.label) + '</span>';
-      if (selected) box += ic('check', 16, 'var(--navy700)');
-      box += '</div>';
-    });
-    box += '</div>';
-  }
-  box += '</div>';
-  return box;
-}
-
-function logoMark(sm) {
-  return '<div class="logo-mark' + (sm ? ' logo-mark-sm' : '') + '"><img src="Logo.png" alt=""></div>';
-}
-
-function screenHeader(title, subtitle) {
-  return '<div class="screen-header">' + logoMark(false) +
-    '<div class="sh-block">' + (title ? '<div class="sh-title">' + esc(title) + '</div>' : '') +
-    (subtitle ? '<div class="sh-sub">' + esc(subtitle) + '</div>' : '') + '</div>' +
-    '<div class="gear-btn" data-action="open-login">' + ic('settings', 25, 'var(--navy900)') + '</div></div>';
-}
-function sectionTitle(t) {
-  return '<div class="section-header"><div class="section-accent"></div><div class="section-title">' + esc(t) + '</div></div>';
-}
-function emptyState(title, subtitle, iconName) {
-  return '<div class="empty"><div class="empty-ic">' + ic(iconName || 'inbox', 28, 'var(--text-3)', 1.75) + '</div>' +
-    '<div class="empty-title">' + esc(title) + '</div>' +
-    (subtitle ? '<div class="empty-sub">' + esc(subtitle) + '</div>' : '') + '</div>';
-}
-function spinner() { return '<div class="spinner"></div>'; }
-
-function matchCard(m) {
-  var hasScore = m.status === 'live' || m.status === 'finished';
-  var venue = '';
-  if (m.venue) {
-    venue = '<div class="m-venue"><div class="m-venue-div"></div>' +
-      '<div class="m-venue-text">' + esc(m.venue) + '</div>' +
-      (m.venueMapsUrl ? '<div class="m-venue-map" data-action="go-maps" data-id="' + esc(m.venueMapsUrl) + '">Ver en Google Maps</div>' : '') +
-      '</div>';
-  }
-  return '<div class="m-card" data-action="open-match" data-id="' + esc(m.id) + '">' +
-    '<div class="m-top"><div class="m-chips">' +
-    (m.category ? '<span class="chip-cat">' + esc(m.category) + '</span>' : '') +
-    '<span class="m-round">' + esc(m.round) + '</span></div>' + statusBadge(m) + '</div>' +
-    '<div class="m-teams">' +
-    '<div class="m-team">' + shield(m.homeTeamName, m.homeShieldUrl, 40) + '<div class="m-team-name">' + esc(m.homeTeamName) + '</div></div>' +
-    '<div style="text-align:center;padding:0 4px">' + (hasScore ? '<div class="m-score">' + m.homeScore + ' - ' + m.awayScore + '</div>' : '<div class="m-vs">VS</div>') + '</div>' +
-    '<div class="m-team">' + shield(m.awayTeamName, m.awayShieldUrl, 40) + '<div class="m-team-name">' + esc(m.awayTeamName) + '</div></div>' +
-    '</div>' + venue + '</div>';
-}
-
-function standingsSection(group) {
-  var headCells = ['P', 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', '%', 'FP'];
-  var rowCells = ['points', 'played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst', 'goalDifference', 'winPercentage', 'fairPlayPoints'];
-  var html = '<div class="st"><div class="st-title"><div class="st-dot"></div>' + esc(group.title) + '</div><div class="st-wrap"><div class="st-team">';
-  html += '<div class="st-th-team"><span>#</span><span>Equipo</span></div>';
-  group.data.forEach(function (row, index) {
-    html += '<div class="st-trow' + (index > 0 ? ' st-row-border' : '') + (index < 2 ? ' st-row-qualify' : '') + (index === 0 ? ' st-row-first' : '') + '">' +
-      '<span class="pos" style="' + (index < 2 ? 'color:var(--orange500)' : '') + '">' + (index + 1) + '</span>' +
-      shield(row.teamName, row.shieldUrl, 24) +
-      '<span class="tname">' + esc(row.teamName) + '</span></div>';
-  });
-  html += '</div><div class="st-nums"><div class="st-nums-inner"><div class="st-th">';
-  headCells.forEach(function (l) { html += '<div class="st-th-cell">' + l + '</div>'; });
-  html += '</div>';
-  group.data.forEach(function (row, index) {
-    html += '<div class="st-drow' + (index > 0 ? ' st-row-border' : '') + (index < 2 ? ' st-row-qualify' : '') + (index === 0 ? ' st-row-first' : '') + '">';
-    rowCells.forEach(function (k, ci) {
-      html += '<div class="st-dcell' + (ci === 0 ? ' points' : '') + '">' + row[k] + '</div>';
-    });
-    html += '</div>';
-  });
-  html += '</div></div></div>';
-  html += '<div class="st-foot"><div class="dot"></div>Los primeros 2 de cada categoría clasifican</div></div>';
-  return html;
-}
-
-function eventItem(ev) {
-  var cfg;
-  switch (ev.type) {
-    case 'goal': cfg = { label: 'GOL', color: 'var(--success)', icon: 'goal' }; break;
-    case 'own_goal': cfg = { label: 'AUTOGOL', color: 'var(--danger)', icon: 'circle-alert' }; break;
-    case 'yellow_card': cfg = { label: 'TARJETA AMARILLA', color: 'var(--yellow)', icon: 'square' }; break;
-    case 'red_card': cfg = { label: 'TARJETA ROJA', color: 'var(--red-card)', icon: 'square' }; break;
-    default: cfg = { label: 'CAMBIO', color: 'var(--text-3)', icon: 'arrow-left-right' };
-  }
-  return '<div class="timeline-item">' +
-    '<div class="tl-ic" style="background:' + cfg.color + '1A">' + ic(cfg.icon, 18, cfg.color) + '</div>' +
-    '<div class="tl-main"><div class="tl-top"><span class="tl-lbl" style="color:' + cfg.color + '">' + cfg.label + '</span>' +
-    '<span class="tl-min">' + ev.minute + '\'</span></div>' +
-    '<div class="tl-player">' + esc(ev.playerName) + '</div>' +
-    (ev.assistPlayerName ? '<div class="tl-assist">Asistencia: ' + esc(ev.assistPlayerName) + '</div>' : '') +
-    '</div></div>';
-}
-
-function getFeaturedMatch() {
-  var now = Date.now();
-  var live = matches.find(function (m) { return m.status === 'live'; });
-  if (live) return live;
-  return matches.filter(function (m) { return m.status === 'scheduled'; })
-    .sort(function (a, b) { return a.scheduledAt - b.scheduledAt; })
-    .find(function (m) { return m.scheduledAt >= now - 60 * 60 * 1000; });
-}
-
-function renderHome() {
-  var standings = computeStandings(matches, teams);
-  var categories = groupByCategory(standings, null);
-  var html = '';
-  html += screenHeader('', '');
-
-  if (banners.length) html += heroMarkup();
-
-  html += '<div class="body-pad content-narrow">';
-  if (isAdminUser) {
-    html += '<div class="admin-bar"><div class="admin-bar-label">Gestión (solo tú la ves)</div><div class="admin-bar-row">' +
-      '<div class="admin-chip" data-action="open-admin">' + ic('settings-2', 14, 'var(--orange700)') + ' Panel de administración</div>' +
-      '<div class="admin-chip" data-action="logout">' + ic('log-out', 14, 'var(--orange700)') + ' Cerrar sesión</div></div></div>';
-  }
-
-  html += sectionTitle('Clasificación');
-  if (!loaded.matches) {
-    html += '<div class="loading-screen">' + spinner() + '</div>';
-  } else if (categories.length === 0) {
-    html += emptyState('Aún no hay resultados', 'Cuando terminen los partidos verás aquí la clasificación por categoría.');
-  } else {
-    categories.forEach(function (cat) {
-      html += '<div class="cat-card"><div class="cat-title">' + esc(cat.title) + '</div>';
-      html += '<div class="class-head"><span class="col-pos">#</span><span class="col-team">Equipo</span><span class="col-stat">PG</span><span class="col-stat">PTS</span></div>';
-      cat.data.slice(0, 3).forEach(function (row, index) {
-        if (index > 0) html += '<div class="class-divider"></div>';
-        html += '<div class="class-row"><div class="pos-badge' + (index === 0 ? ' first' : '') + '"><span>' + (index + 1) + '</span></div>' +
-          shield(row.teamName, row.shieldUrl, 28) +
-          '<div class="class-team">' + esc(row.teamName) + '</div>' +
-          '<div class="class-stat">' + row.won + '</div><div class="class-stat">' + row.points + '</div></div>';
-      });
-      html += '</div>';
-    });
-  }
-
-  html += sectionTitle('Comunicados');
-  if (!loaded.news) {
-    html += '<div class="loading-screen">' + spinner() + '</div>';
-  } else if (news.length === 0) {
-    html += emptyState('Sin comunicados por ahora', null, 'megaphone');
-  } else {
-    news.slice(0, 5).forEach(function (p) {
-      html += '<div class="news-card" data-action="open-news" data-id="' + esc(p.id) + '">' +
-        (p.imageUrl ? '<img class="news-img" src="' + esc(p.imageUrl) + '" alt="">' : '') +
-        '<div class="news-body"><div class="news-title">' + esc(p.title) + '</div><div class="news-excerpt">' + esc(p.body) + '</div></div></div>';
-    });
-  }
-  html += '</div>';
-  return html;
-}
-
-function featuredHero(m) {
-  var isLive = m.status === 'live';
-  var hasScore = isLive || m.status === 'finished';
-  var meta = (m.category ? esc(m.category) + ' · ' : '') + esc(m.round) + (m.venue ? ' · ' + esc(m.venue) : '');
-  var mid = hasScore
-    ? '<div class="hero-score-text">' + m.homeScore + ' - ' + m.awayScore + '</div>'
-    : '<div class="hero-when">' + fmtDateWeek(m.scheduledAt) + ' · ' + fmtTime(m.scheduledAt) + '</div>';
-  return '<div class="hero' + (isLive ? ' live' : '') + '" data-action="open-match" data-id="' + esc(m.id) + '">' +
-    '<div class="hero-top">' +
-    (isLive ? '<div class="live-badge"><span class="dot"></span><span class="live-badge-text">EN VIVO</span></div>'
-      : '<div class="hero-tagline">PRÓXIMO PARTIDO</div>') +
-    '<div class="hero-meta">' + meta + '</div></div>' +
-    '<div class="hero-teams">' +
-    '<div class="hero-team">' + shield(m.homeTeamName, m.homeShieldUrl, 36) + '<div class="hero-team-name">' + esc(m.homeTeamName) + '</div></div>' +
-    '<div class="hero-score">' + mid + '</div>' +
-    '<div class="hero-team">' + shield(m.awayTeamName, m.awayShieldUrl, 36) + '<div class="hero-team-name">' + esc(m.awayTeamName) + '</div></div>' +
-    '</div></div>';
-}
-
-function heroMarkup() {
-  return '<section class="hero-section">' +
-    '<img id="heroImage" class="hero-media" alt="anuncio">' +
-    '<video id="heroVideo" class="hero-media hidden" autoplay muted loop playsinline></video>' +
-    '</section>';
-}
-
-function applyHeroBanner() {
-  var img = $('heroImage');
-  var video = $('heroVideo');
-  if (!img || !video || banners.length === 0) return;
-  var b = banners[bannerIndex % banners.length];
-  if (b.tipo === 'video') {
-    img.classList.add('hidden');
-    video.classList.remove('hidden');
-    if (video.getAttribute('src') !== b.url) video.src = b.url;
-    video.play().catch(function () {});
-  } else {
-    video.classList.add('hidden');
-    video.pause();
-    img.classList.remove('hidden');
-    img.src = b.url;
-  }
-}
-
-function manageBannerTimer() {
-  if (bannerTimer) { clearInterval(bannerTimer); bannerTimer = null; }
-  var onHome = !login.open && state.tab === 'home' && !state.detailId;
-  if (!onHome || banners.length === 0) return;
-  applyHeroBanner();
-  if (banners.length > 1) {
-    bannerTimer = setInterval(function () {
-      bannerIndex = (bannerIndex + 1) % banners.length;
-      applyHeroBanner();
-    }, 6000);
-  }
-}
-
-function renderMatches() {
-  var filtered = state.matFilter ? matches.filter(function (m) { return m.category === state.matFilter; }) : matches;
-  var grouped = new Map();
-  filtered.forEach(function (m) {
-    var key = m.round || 'Sin jornada';
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(m);
-  });
-  var html = screenHeader('Partidos', 'Calendario del torneo');
-  html += '<div class="content-narrow" style="padding-top:8px">';
-  html += '<div class="sticky-filter">' + catSelect('mat', null) + '</div>';
-  html += '<div class="content-list">';
-  if (matches.length === 0) {
-    html += emptyState('Aún no hay partidos cargados', 'El calendario se publicará pronto.');
-  } else if (grouped.size === 0) {
-    html += emptyState('No hay partidos en esta categoría');
-  } else {
-    grouped.forEach(function (list, title) {
-      html += '<div class="section-list-title">' + esc(title) + '</div>';
-      html += '<div class="matches-grid">';
-      list.forEach(function (m) { html += matchCard(m); });
-      html += '</div>';
-    });
-  }
-  html += '</div>';
-  html += '</div>';
-  return html;
-}
-
-function renderTable() {
-  var standings = computeStandings(matches, teams);
-  var groups = groupByCategory(standings, state.tabFilter);
-  var html = screenHeader('Tabla de posiciones', 'Clasificación por partidos ganados');
-  html += '<div class="content-wide" style="padding-top:8px">';
-  html += '<div class="sticky-filter">' + catSelect('tab', null) + '</div>';
-  html += '<div class="content-list">';
-  if (matches.length === 0) {
-    html += emptyState('Aún no hay resultados', 'La tabla se llenará cuando los partidos terminen. Se clasifica por partidos ganados.');
-  } else if (groups.length === 0) {
-    html += emptyState('Aún no hay resultados', 'La tabla se llenará cuando los partidos terminen. Se clasifica por partidos ganados.');
-  } else {
-    groups.forEach(function (g) { html += standingsSection(g); });
-  }
-  html += '</div>';
-  html += '</div>';
-  return html;
-}
-
-function renderRankings() {
-  var filtered = state.rankFilter ? matches.filter(function (m) { return m.category === state.rankFilter; }) : matches;
-  var map = new Map();
-  filtered.forEach(function (m) {
-    (m.events || []).forEach(function (ev) {
-      if (ev.type !== 'goal') return;
-      var e = map.get(ev.playerId);
-      if (e) { e.goals += 1; }
-      else { map.set(ev.playerId, { playerId: ev.playerId, playerName: ev.playerName, teamId: ev.teamId, goals: 1 }); }
-    });
-  });
-  var teamName = new Map(teams.map(function (t) { return [t.id, t.name]; }));
-  var scorers = [];
-  map.forEach(function (s) {
-    scorers.push({ playerId: s.playerId, playerName: s.playerName, teamName: teamName.get(s.teamId) || '', goals: s.goals });
-  });
-  scorers.sort(function (a, b) { return b.goals - a.goals; });
-
-  var html = screenHeader('Goleadores', 'Ranking de anotadores');
-  html += '<div class="content-narrow" style="padding-top:8px">';
-  html += '<div class="sticky-filter">' + catSelect('rank', null) + '</div>';
-  html += '<div class="content-list">';
-  if (scorers.length === 0) {
-    html += emptyState('Sin goleadores registrados');
-  } else {
-    html += '<div class="r-wrap">';
-    scorers.forEach(function (s, index) {
-      html += '<div class="r-row"><div class="r-badge' + (index === 0 ? ' first' : '') + '">' + (index + 1) + '</div>' +
-        '<div class="r-text"><div class="r-name">' + esc(s.playerName) + '</div><div class="r-team">' + esc(s.teamName) + '</div></div>' +
-        '<div class="r-goals"><div class="r-goal-num">' + s.goals + '</div><div class="r-goal-lbl">goles</div></div></div>';
-    });
-    html += '</div>';
-  }
-  html += '</div>';
-  html += '</div>';
-  return html;
-}
-
-function renderMedias() {
-  var html = screenHeader('Medios', 'Galería del torneo');
-  html += '<div class="body-pad">';
-  if (gallery.length === 0) {
-    html += emptyState('Aún no hay fotos publicadas', 'Las imágenes de los partidos aparecerán aquí.');
-  } else {
-    html += '<div class="g-grid">';
-    gallery.forEach(function (item) {
-      html += '<div class="g-item" data-action="open-image" data-id="' + esc(item.imageUrl) + '"><img class="g-img" src="' + esc(item.imageUrl) + '" alt="" loading="lazy"></div>';
-    });
-    html += '</div>';
-  }
-  html += '</div>';
-  return html;
-}
-
-function renderDetail() {
-  var m = matches.find(function (x) { return x.id === state.detailId; });
-  if (!m) {
-    return '<div class="loading-screen"><div class="empty"><div class="empty-ic">' + ic('inbox', 28, 'var(--text-3)', 1.75) + '</div><div class="empty-title">Partido no encontrado</div></div></div>';
-  }
-  var isLive = m.status === 'live';
-  var hasScore = isLive || m.status === 'finished';
-  var events = (m.events || []).slice().sort(function (a, b) { return a.minute - b.minute; });
-  var matchGallery = gallery.filter(function (g) { return g.matchId === m.id; });
-
-  var statusPill = '<div class="score-pill' + (isLive ? ' live' : '') + '">' +
-    (isLive ? '<span class="dot"></span>' : '') + STATUS_LABEL[m.status] + '</div>';
-  var mid = hasScore
-    ? '<div class="score-value">' + m.homeScore + ' - ' + m.awayScore + '</div>'
-    : '<div class="score-vs">VS</div>';
-  var info = '<div class="score-info">' +
-    '<div class="score-info-text">' + ic('calendar-days', 12, 'var(--white)') + ' ' + fmtDateWeek(m.scheduledAt) + ' · ' + fmtTime(m.scheduledAt) + '</div>' +
-    (m.venue ? '<div class="score-info-text">' + ic('map-pin', 12, 'var(--white)') + ' ' + esc(m.venue) + '</div>' : '') +
-    '</div>';
-
-  var html = '<div class="detail-nav">' +
-    '<div class="icon-btn" data-action="back-detail">' + ic('chevron-left', 24, 'var(--white)') + '</div>' +
-    logoMark(true) +
-    '<div class="detail-nav-title">' + esc(m.round) + '</div>' +
-    '<div class="icon-btn" data-action="share-match">' + ic('share-2', 20, 'var(--white)') + '</div></div>';
-
-  html += '<div class="score-header"><div class="score-top">' + statusPill +
-    '<div class="score-round">' + (m.category ? esc(m.category) + ' · ' : '') + esc(m.round) + '</div></div>' +
-    '<div class="score-row">' +
-    '<div class="score-team">' + shield(m.homeTeamName, m.homeShieldUrl, 56) + '<div class="score-team-name">' + esc(m.homeTeamName) + '</div></div>' +
-    '<div class="score-num">' + mid + '</div>' +
-    '<div class="score-team">' + shield(m.awayTeamName, m.awayShieldUrl, 56) + '<div class="score-team-name">' + esc(m.awayTeamName) + '</div></div>' +
-    '</div>' + info + '</div>';
-
-  html += '<div class="content-narrow">';
-  html += '<div class="tabs-wrap"><div class="tab-track">';
-  ['Partido', 'Comentarios', 'Medios'].forEach(function (label, index) {
-    html += '<div class="tab-pill' + (state.matchTab === index ? ' active' : '') + '" data-action="set-match-tab" data-id="' + index + '">' + label + '</div>';
-  });
-  html += '</div></div>';
-
-  html += '<div class="body-pad" style="padding-top:0">';
-  if (state.matchTab === 0) {
-    if (events.length === 0) {
-      html += emptyState('Sin incidencias registradas', 'Los goles y tarjetas aparecerán aquí en tiempo real.');
-    } else {
-      events.forEach(function (ev) { html += eventItem(ev); });
-    }
-  } else if (state.matchTab === 1) {
-    html += emptyState('Sin comentarios todavía', 'Sé el primero en comentar este partido.');
-  } else {
-    if (matchGallery.length === 0) {
-      html += emptyState('Sin fotos de este partido');
-    } else {
-      html += '<div class="g-detail-grid">';
-      matchGallery.forEach(function (item) {
-        html += '<img class="g-detail-img" src="' + esc(item.imageUrl) + '" alt="" loading="lazy">';
-      });
-      html += '</div>';
-    }
-  }
-  html += '</div>';
-  html += '</div>';
-  return html;
-}
-
-function renderTabBar() {
-  var tabs = [
-    { key: 'home', label: 'Inicio', icon: 'home' },
-    { key: 'matches', label: 'Partidos', icon: 'calendar-days' },
-    { key: 'table', label: 'Tabla', icon: 'table-2' },
-    { key: 'rankings', label: 'Rankings', icon: 'trophy' },
-    { key: 'medias', label: 'Medios', icon: 'images' }
-  ];
-  var html = '';
-  tabs.forEach(function (t) {
-    var active = state.detailId ? false : state.tab === t.key;
-    html += '<div class="tab-item' + (active ? ' active' : '') + '" data-action="tab" data-id="' + t.key + '">' +
-      ic(t.icon, 22, active ? 'var(--navy-cont-text)' : 'var(--text-3)') +
-      '<span>' + t.label + '</span></div>';
-  });
-  return html;
-}
-
-function overlayHTML() {
-  var html = '';
-  if (state.news) {
-    var p = state.news;
-    html += '<div class="overlay sheet-overlay">' +
-      '<div class="sheet-backdrop" data-action="close-news"></div>' +
-      '<div class="sheet"><div class="sheet-head"><span class="sheet-head-title">Comunicado</span>' +
-      '<div class="icon-btn" data-action="close-news">' + ic('x', 22, 'var(--text-2)') + '</div></div>' +
-      '<div class="sheet-body">' +
-      (p.imageUrl ? '<img class="sheet-img" src="' + esc(p.imageUrl) + '" alt="">' : '') +
-      '<div class="news-dtitle">' + esc(p.title) + '</div><div class="news-dbody">' + esc(p.body) + '</div>' +
-      '</div></div></div>';
-  }
-  if (state.image) {
-    html += '<div class="overlay img-overlay" data-action="close-image">' +
-      '<img src="' + esc(state.image) + '" alt="">' +
-      '<div class="icon-btn img-close" data-action="close-image">' + ic('x', 24, 'var(--white)') + '</div></div>';
-  }
-  return html;
-}
-
-function viewHTML() {
-  if (login.open) return renderLogin();
-  if (state.detailId) return renderDetail();
-  switch (state.tab) {
-    case 'matches': return renderMatches();
-    case 'table': return renderTable();
-    case 'rankings': return renderRankings();
-    case 'medias': return renderMedias();
-    default: return renderHome();
-  }
-}
-
-var prevKey = '', prevScroll = 0;
-function render() {
-  var key = login.open ? 'login' : (state.detailId ? 'm:' + state.detailId : 't:' + state.tab);
-  var v = $('views');
-  var switching = key !== prevKey;
-  if (!switching) prevScroll = v.scrollTop | 0; else { prevScroll = 0; prevKey = key; }
-
-  v.innerHTML = viewHTML();
-  v.classList.remove('view-switch');
-  void v.offsetWidth;
-  if (switching) v.classList.add('view-switch');
-
-  var overlays = $('overlays');
-  if (!overlays) {
-    overlays = document.createElement('div');
-    overlays.id = 'overlays';
-    document.body.appendChild(overlays);
-  }
-  overlays.innerHTML = overlayHTML();
-
-  $('tabbar').innerHTML = renderTabBar();
-  $('tabbar').classList.toggle('hidden', !!state.detailId || !!login.open);
-
-  if (switching) {
-    try { v.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { v.scrollTop = 0; }
-  } else {
-    v.scrollTop = prevScroll;
-  }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
-  attachImageFallbacks();
-  manageBannerTimer();
-}
-
-function attachImageFallbacks() {
-  document.querySelectorAll('#views img.shield').forEach(function (img) {
-    if (img.dataset.bound) return;
-    img.dataset.bound = '1';
-    img.addEventListener('error', function () {
-      var d = document.createElement('div');
-      d.className = 'shield-ph';
-      d.style.cssText = 'width:' + img.width + 'px;height:' + img.height + 'px';
-      d.textContent = img.getAttribute('data-ini') || '';
-      img.replaceWith(d);
-    }, { once: true });
-  });
-}
-
-function shareMatch() {
-  var m = matches.find(function (x) { return x.id === state.detailId; });
-  if (!m) return;
-  var text = 'COPA ACO — ' + m.round + ': ' + m.homeTeamName + ' vs ' + m.awayTeamName;
-  if (navigator.share) {
-    navigator.share({ title: 'COPA ACO', text: text, url: location.href }).catch(function () {});
-  } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(text + ' — ' + location.href).catch(function () {});
-  }
-}
-
-function googleLogoSVG() {
-  return '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-    '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
-    '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
-    '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
-    '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
-    '</svg>';
-}
-
-function renderLogin() {
-  var isLogin = login.mode === 'login';
-  var html = '<div class="login-screen"><div class="login-card">';
-  html += '<div class="login-head">' +
-    '<img class="login-logo" src="Logo.png" alt="COPA ACO">' +
-    '<div class="login-brand">COPA ACO</div>' +
-    '<div class="login-title">' + (isLogin ? 'Iniciar sesión' : 'Crear cuenta') + '</div></div>';
-  if (authUser) {
-    html += '<div class="session-card"><div class="lbl">Sesión iniciada como</div><div class="who">' + esc(authUser.email) + '</div></div>';
-    if (isAdminUser) {
-      html += '<button class="btn btn-primary" data-action="open-admin">' + ic('layout-dashboard', 16, 'var(--white)') + ' Panel de administración</button>';
-    }
-    html += '<button class="btn btn-outline" data-action="logout">' + ic('log-out', 16, 'var(--navy700)') + ' Cerrar sesión</button>';
-  } else {
-    if (login.error) html += '<div class="login-err">' + esc(login.error) + '</div>';
-    html += '<div class="field"><div class="field-label">Correo electrónico</div>' +
-      '<input id="loginEmail" class="field-input" type="email" autocomplete="email" placeholder="tu@correo.com" value="' + esc(login.email) + '"></div>';
-    html += '<div class="field"><div class="field-label">Contraseña</div>' +
-      '<input id="loginPassword" class="field-input" type="password" autocomplete="' + (isLogin ? 'current-password' : 'new-password') + '" placeholder="••••••••" value="' + esc(login.password) + '"></div>';
-    html += '<button class="btn btn-primary" data-action="login-submit"' + (login.loading ? ' disabled' : '') + '>' +
-      (login.loading ? 'Cargando... ' : '') + (isLogin ? 'Ingresar' : 'Registrarme') + '</button>';
-    html += '<div class="login-switch" data-action="login-toggle">' +
-      (isLogin ? '¿No tienes cuenta? Créala aquí' : '¿Ya tienes cuenta? Inicia sesión aquí') + '</div>';
-    if (isLogin) html += '<div class="login-forgot" data-action="forgot-password">¿Olvidaste tu contraseña?</div>';
-    html += '<div class="divider-row"><div class="divider"></div><div class="divider-text">o</div><div class="divider"></div></div>';
-    html += '<button type="button" class="google-btn" data-action="google-login"' + (login.loading ? ' disabled' : '') + '>' +
-      '<span class="google-logo">' + googleLogoSVG() + '</span>Continuar con Google</button>';
-  }
-  html += '<div class="legal-links">Al continuar aceptas los ' +
-    '<a href="terminos/">Términos de servicio</a> y la ' +
-    '<a href="privacidad/">Política de privacidad</a>.</div>';
-  html += '</div>';
-  html += '<div class="login-back" data-action="close-login">' + ic('arrow-left', 18, 'var(--navy700)') + ' Volver</div>';
-  html += '</div>';
-  return html;
-}
-
-document.addEventListener('click', function (e) {
-  var t = e.target.closest('[data-action]');
-  if (!t) return;
-  var a = t.getAttribute('data-action');
-  var id = t.getAttribute('data-id') || '';
-  switch (a) {
-    case 'tab':
-      state.detailId = null; state.catOpen = null; state.tab = id; render(); break;
-    case 'open-match':
-      state.detailId = id; state.matchTab = 0; render(); break;
-    case 'back-detail':
-      state.detailId = null; render(); break;
-    case 'set-match-tab':
-      state.matchTab = Number(id); render(); break;
-    case 'open-news':
-      state.news = news.find(function (n) { return n.id === id; }); render(); break;
-    case 'close-news':
-      state.news = null; render(); break;
-    case 'open-image':
-      state.image = id; render(); break;
-    case 'close-image':
-      state.image = null; render(); break;
-    case 'toggle-cat':
-      state.catOpen = state.catOpen === id ? null : id; render(); break;
-    case 'cat-select': {
-      var parts = id.split('::');
-      state[parts[0]] = parts[1];
-      state.catOpen = null;
-      render();
-      break;
-    }
-    case 'go-maps':
-      window.open(id, '_blank');
-      break;
-    case 'share-match':
-      shareMatch();
-      break;
-    case 'open-login':
-      login.open = true; login.error = ''; render(); break;
-    case 'close-login':
-      login.open = false; login.error = ''; render(); break;
-    case 'login-toggle':
-      login.mode = login.mode === 'login' ? 'signup' : 'login'; login.error = ''; render(); break;
-    case 'login-submit':
-      loginSubmit(); break;
-    case 'google-login':
-      googleLogin(); break;
-    case 'forgot-password':
-      forgotPassword(); break;
-    case 'logout':
-      auth.signOut().then(function () { render(); }).catch(function () {}); break;
-    case 'open-admin':
-      window.open('../Copa-Aco-Adm/index.html', '_blank'); break;
-  }
-});
-
-document.addEventListener('input', function (e) {
-  var el = e.target;
-  if (el && el.id === 'loginEmail') login.email = el.value;
-  else if (el && el.id === 'loginPassword') login.password = el.value;
-});
-
-document.addEventListener('keydown', function (e) {
-  if (e.key === 'Enter' && login.open && document.activeElement && document.activeElement.id === 'loginPassword') {
-    loginSubmit();
-  }
-});
-
-function googleLogin() {
-  if (login.loading) return;
-  login.loading = true; login.error = ''; render();
-  auth.signInWithPopup(googleProvider).then(function () {
-    login.loading = false;
-    login.open = false;
-    render();
-  }).catch(function (err) {
-    login.loading = false;
-    var code = err && err.code;
-    login.error = code === 'auth/popup-closed-by-user' ? 'Cerraste la ventana de Google. Inténtalo de nuevo.'
-      : code === 'auth/popup-blocked' ? 'Tu navegador bloqueó la ventana. Permite ventanas emergentes e inténtalo de nuevo.'
-      : code === 'auth/account-exists-with-different-credential' ? 'Ya existe una cuenta con ese correo usando otro método de acceso.'
-      : 'No se pudo entrar con Google. Inténtalo nuevamente.';
-    render();
-  });
-}
-
-function forgotPassword() {
-  var email = login.email.trim();
-  if (!email) { login.error = 'Escribe tu correo para recuperar la contraseña.'; render(); return; }
-  login.loading = true; login.error = ''; render();
-  auth.sendPasswordResetEmail(email).then(function () {
-    login.loading = false;
-    login.error = 'Te enviamos un correo para restablecer tu contraseña.';
-    render();
-  }).catch(function (err) {
-    login.loading = false;
-    var code = err && err.code;
-    login.error = code === 'auth/user-not-found' ? 'No existe una cuenta con ese correo.'
-      : 'No se pudo enviar el correo. Verifica la dirección e inténtalo de nuevo.';
-    render();
-  });
-}
-
-function loginSubmit() {
-  if (login.loading) return;
-  var email = login.email.trim();
-  var password = login.password;
-  if (!email || !password) { login.error = 'Ingresa tu correo y contraseña.'; render(); return; }
-  if (login.mode === 'signup' && password.length < 6) { login.error = 'Usa al menos 6 caracteres.'; render(); return; }
-  login.loading = true; login.error = ''; render();
-  var p = login.mode === 'login'
-    ? auth.signInWithEmailAndPassword(email, password)
-    : auth.createUserWithEmailAndPassword(email, password);
-  p.then(function () {
-    login.loading = false;
-    login.open = false;
-    render();
-  }).catch(function (err) {
-    login.loading = false;
-    var code = err && err.code;
-    login.error = code === 'auth/email-already-in-use' ? 'Ese correo ya tiene una cuenta. Intenta iniciar sesión.'
-      : (code === 'auth/invalid-credential' || code === 'auth/wrong-password') ? 'Correo o contraseña incorrectos.'
-      : code === 'auth/user-not-found' ? 'No existe una cuenta con ese correo.'
-      : 'Verifica tus datos e inténtalo nuevamente.';
-    render();
-  });
-}
-
-auth.onAuthStateChanged(function (u) {
-  authUser = u;
-  isAdminUser = !!(u && u.email && u.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
-  render();
-});
-
-function markLoaded() {
-  loadedCount += 1;
-  if (!booted && loadedCount >= 4) {
-    booted = true;
-    setTimeout(hideSplash, 1400);
-  }
-}
-function hideSplash() {
-  if (splashDone) return;
-  splashDone = true;
-  var sp = $('splash');
-  sp.classList.add('hide');
-  setTimeout(function () { if (sp) sp.style.display = 'none'; }, 450);
-}
-setTimeout(function () { if (!splashDone) { booted = true; hideSplash(); } }, 6000);
-
-function init() {
-  render();
-  col('matches').orderBy('scheduledAt', 'asc').onSnapshot(function (snap) {
-    matches = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-    loaded.matches = true; markLoaded(); render();
-  }, function () { loaded.matches = true; markLoaded(); render(); });
-  col('teams').orderBy('name', 'asc').onSnapshot(function (snap) {
-    teams = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-    loaded.teams = true; markLoaded(); render();
-  }, function () { loaded.teams = true; markLoaded(); render(); });
-  col('news').orderBy('publishedAt', 'desc').onSnapshot(function (snap) {
-    news = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-    loaded.news = true; markLoaded(); render();
-  }, function () { loaded.news = true; markLoaded(); render(); });
-  col('gallery').orderBy('createdAt', 'desc').onSnapshot(function (snap) {
-    gallery = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-    loaded.gallery = true; markLoaded(); render();
-  }, function () { loaded.gallery = true; markLoaded(); render(); });
-  col('banners').orderBy('orden', 'asc').onSnapshot(function (snap) {
-    banners = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-    render();
-  }, function () { render(); });
-}
-init();
-</script>
 </body>
 </html>
